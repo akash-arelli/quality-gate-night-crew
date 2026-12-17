@@ -61,17 +61,28 @@ jobs:
         if: always() && hashFiles('.scannerwork/report-task.txt') != ''
         env:
           PR_NUMBER: ${{ github.event.pull_request.number || 0 }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
         run: |
+          task=$(awk -F= '$1 == "ceTaskId" { print $2 }' .scannerwork/report-task.txt)
+          project=$(awk -F= '$1 == "projectKey" { print $2 }' .scannerwork/report-task.txt)
+          test -n "$task" && test "$project" = "$SONAR_PROJECT_KEY"
+          analysis=$(curl --fail --silent --show-error --max-time 20 \
+            --header "Authorization: Bearer $SONAR_TOKEN" \
+            --get --data-urlencode "id=$task" https://sonarcloud.io/api/ce/task |
+            jq -er --arg task "$task" --arg project "$project" \
+              '.task | select(.id == $task and .componentKey == $project and .status == "SUCCESS") | .analysisId | select(type == "string" and length > 0)')
           jq -n \
             --arg sha "$(git rev-parse HEAD)" \
-            --arg task "$(awk -F= '$1 == "ceTaskId" { print $2 }' .scannerwork/report-task.txt)" \
-            --arg project "$(awk -F= '$1 == "projectKey" { print $2 }' .scannerwork/report-task.txt)" \
+            --arg task "$task" \
+            --arg project "$project" \
+            --arg analysis "$analysis" \
             --argjson pr "$PR_NUMBER" \
-            '{sha: $sha, ceTaskId: $task, projectKey: $project, pullRequest: $pr}' \
+            '{sha: $sha, ceTaskId: $task, projectKey: $project, analysisId: $analysis, pullRequest: $pr}' \
             > sonar-evidence.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && hashFiles('sonar-evidence.json') != ''
         with:
-          name: sonar-evidence
+          name: sonar-evidence-${{ github.run_attempt }}
           path: sonar-evidence.json
           if-no-files-found: error
