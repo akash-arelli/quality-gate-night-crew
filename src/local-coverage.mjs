@@ -25,7 +25,7 @@ export function parseCases(output) {
   const cases = JSON.parse(output.trim().replace(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i, '$1'))
   if (!Array.isArray(cases) || cases.length < 1 || cases.length > 12) throw new Error('Expected 1–12 test cases')
   for (const candidate of cases) {
-    if (!candidate || Object.keys(candidate).sort().join(',') !== 'expectedAt,message,state' ||
+    if (!candidate || Object.keys(candidate).sort((a, b) => a.localeCompare(b)).join(',') !== 'expectedAt,message,state' ||
         candidate.state !== 'in_transit' ||
         (candidate.expectedAt !== null && (typeof candidate.expectedAt !== 'string' || candidate.expectedAt.length > 64)) ||
         typeof candidate.message !== 'string' || !candidate.message || candidate.message.length > 80) {

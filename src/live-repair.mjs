@@ -113,7 +113,7 @@ export function parseLiveCases(output) {
   const cases = JSON.parse(output.trim().replace(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i, '$1'))
   if (!Array.isArray(cases) || cases.length < 1 || cases.length > 12) throw new Error('Expected 1–12 ETA test cases')
   return parseCases(JSON.stringify(cases.map((entry) => {
-    if (!entry || Object.keys(entry).sort().join(',') !== 'offsetMinutes,scenario') {
+    if (!entry || Object.keys(entry).sort((a, b) => a.localeCompare(b)).join(',') !== 'offsetMinutes,scenario') {
       throw new Error('Unexpected ETA test case fields')
     }
     const { offsetMinutes, scenario } = entry

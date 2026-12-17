@@ -11,3 +11,7 @@
 In a separate [contract review PR](https://github.com/akash-arelli/quality-gate-night-crew/pull/2), the crew recorded “Tests did not pass” and did not ask Tirion to change the application behavior.
 
 Two earlier model proposals were rejected by local assertions and never pushed. The successful version separates the product contract (expected behavior) from the model's work (selecting test cases).
+
+## SonarQube checked the worker itself
+
+The [first main scan of the live worker](https://github.com/akash-arelli/quality-gate-night-crew/actions/runs/50115030687) passed tests and coverage but flagged JavaScript rule `S2871` in two input validators. Tirion proposed an explicit string comparator for both sorts. We applied the change without changing the quality gate, exclusions, or thresholds.
