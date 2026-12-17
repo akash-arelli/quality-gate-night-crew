@@ -9,7 +9,9 @@
   "scripts": {
     "test": "vitest run",
     "coverage": "vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text",
-    "demo:local": "node scripts/local-demo.mjs"
+    "demo:local": "node scripts/local-demo.mjs",
+    "shift": "node scripts/live.mjs",
+    "demo:live": "node scripts/live-crash-demo.mjs"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.4.2"

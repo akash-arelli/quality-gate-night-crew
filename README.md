@@ -1,8 +1,10 @@
 # Quality Gate Night Crew
 
-Night Shift hackathon project: ask Tirion for a test-only repair when coverage fails, and use Omega to resume the job if the process stops. The local demo works today. The live SonarQube Cloud and GitHub workflow is still being connected. The project never merges changes.
+Night Shift hackathon project: ask Tirion for a test-only repair when coverage fails, and use Omega to resume the job if the process stops. The project never merges changes.
 
-Development tools: Tirion drafted the Omega workflow and Tirion adapter; Grok Build assisted with the sample app, integration, and tests. The local repair demo runs the real Tirion CLI.
+Development tools: Tirion drafted the Omega workflow, headless adapter, live gate policy, and the delivery-window demo feature. Grok Build assisted with implementation, corrections, and tests. The repair worker invokes the real Tirion CLI.
+
+[Live crash recovery evidence](evidence/live-crash.md): SonarQube new-code coverage went from 47.1% to 100.0%, with one Tirion invocation in the successful workflow and a restart after the push.
 
 ## Local baseline
 
@@ -36,3 +38,18 @@ The demo measures a real red Node coverage gate, runs Tirion once, then kills th
 4. In Tirion, connect this workspace to the same personal SonarQube Cloud project with `/config vortex`.
 
 The local demo proves recovery on local evidence. It does not replace the live SonarQube quality gate or the six-hour unattended run required for submission.
+
+## Live Night Crew
+
+The live worker can act only on a same-repo PR into `main` whose head branch is named `nightshift/demo-*`. Use that prefix only for a personal demo branch you want the crew to modify. The worker requires the personal GitHub CLI profile and the local Tirion setup above. No SonarQube token is needed on the worker: trusted CI produces a PR/SHA/analysis receipt, and the worker asks SonarQube for that analysis's gate.
+
+```sh
+# One pass for a specific opt-in PR
+NIGHTSHIFT_PR=1 npm run shift
+# Start a separate six-hour campaign over all opt-in PRs
+NIGHTSHIFT_CAMPAIGN=overnight NIGHTSHIFT_HOURS=6 npm run shift
+```
+
+Scout checks that the original commit's tests passed and the only red SonarQube condition was `new_coverage`. Tirion's repair is saved as an input/output receipt and rendered into one test file. The worker runs the tests, publishes a normal fast-forward commit on the opt-in PR branch, and waits for tests and the `new_coverage` gate on the exact candidate. If the branch moves, the verdict is unsupported, or evidence is stale or missing, no green verdict is issued.
+
+For the live pull-the-plug demo, use `NIGHTSHIFT_PR=1 NIGHTSHIFT_CAMPAIGN=crash-demo npm run demo:live` on an eligible red PR, with a fresh campaign name. The driver kills Omega after GitHub accepts the push but before the Publish checkpoint, then starts it again. It checks that Omega reconciles the existing candidate without re-running Tirion or pushing again. Run this separately from the unattended shift. `runs/<campaign>/` holds checkpoints, the timestamped shift log, per-job evidence and the morning report. Run one worker per campaign.
