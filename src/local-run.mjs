@@ -13,7 +13,7 @@ export async function runLocal({ dir, repairTests, resume = false, beforeVerify 
     await note('resume', { next: checkpoint.nextNodeIds })
   } else {
     await mkdir(dir)
-    await copyFile(new URL('./parcel.ts', import.meta.url), join(dir, 'parcel.ts'))
+    await copyFile(new URL('../tests/fixtures/local-parcel.ts', import.meta.url), join(dir, 'parcel.ts'))
     await writeFile(join(dir, 'baseline.test.mjs'), baselineTest, { flag: 'wx' })
     await note('start', { mode: 'local-coverage-not-sonarqube' })
   }
