@@ -52,16 +52,35 @@ export async function prepareRepair({ root, dir, pull, note, saved, save, before
   const source = await readFile(join(worktree, 'src/parcel.ts'), 'utf8')
   let proposal = await saved('proposal')
   if (!proposal) {
-    await note('tirion-start', { original: pull.sha, analysisId: before.analysisId })
-    const prompt = [
+    const instructions = [
       'Design test inputs for parcelMessage. Shipments are in transit. Pick an input that exercises each scenario, preferably at a boundary.',
       `SonarQube failing conditions: ${JSON.stringify(before.conditions?.filter((item) => item.status === 'ERROR'))}.`,
-      'For each scenario below choose one integer offsetMinutes in the inclusive min/max range, or use the fixed offset if provided. Include every scenario exactly once. Expected results are provided by the contract; do not generate or infer messages.',
+      'For each scenario below choose one integer offsetMinutes in the inclusive min/max range, or use the fixed offset if provided (use null as a JSON value, and "invalid" as a string). Include every scenario exactly once. Expected results are provided by the contract; do not generate or infer messages.',
       `Allowed cases: ${JSON.stringify(etaContract.map(({ message: _, ...input }) => input))}.`,
       'Return ONLY a JSON array of {"scenario":"scenario ID","offsetMinutes":number or null or "invalid"}.',
       `Source:\n${source}`,
     ].join('\n')
-    proposal = { original: pull.sha, cases: parseLiveCases(await draftTest({ cwd: worktree, prompt })) }
+    let feedback = ''
+    for (const attempt of [1, 2]) {
+      const name = `tirion-attempt-${attempt}`
+      let response = await saved(name)
+      if (!response) {
+        await note('tirion-start', { original: pull.sha, analysisId: before.analysisId, attempt })
+        const prompt = `${instructions}${feedback}`
+        response = { original: pull.sha, output: await draftTest({ cwd: worktree, prompt }) }
+        await save(name, response)
+      }
+      if (response.original !== pull.sha) throw new Error('Stored Tirion response has the wrong revision')
+      try {
+        proposal = { original: pull.sha, cases: parseLiveCases(response.output) }
+        break
+      } catch (error) {
+        await note('proposal-rejected', { attempt, reason: error.message })
+        if (attempt === 2) throw error
+        feedback = `\nThe selected test data was rejected: ${error.message}. Produce a fresh array. ` +
+          'Use an interior point if unsure of a boundary. Fixed values: missing must be null; invalid must be "invalid".'
+      }
+    }
     await save('proposal', proposal)
   }
   if (proposal.original !== pull.sha) throw new Error('Saved Tirion output belongs to another revision')
@@ -102,7 +121,7 @@ export function parseLiveCases(output) {
     if (!rule || ('offset' in rule
       ? offsetMinutes !== rule.offset
       : !Number.isSafeInteger(offsetMinutes) || offsetMinutes < rule.min || offsetMinutes > rule.max)) {
-      throw new Error('Invalid ETA offset for scenario')
+      throw new Error(`Invalid ETA offset for scenario ${String(scenario).slice(0, 40)}`)
     }
     const expectedAt = Number.isSafeInteger(offsetMinutes)
       ? new Date(frozenNow + offsetMinutes * 60_000).toISOString()

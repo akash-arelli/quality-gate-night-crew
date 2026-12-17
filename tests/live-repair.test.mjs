@@ -41,9 +41,8 @@ it('pushes one test-only candidate and reconciles it when interrupted after push
     await expect(assertProject(root)).rejects.toThrow('personal demo repository')
     await git(root, 'push', 'origin', branch)
 
-    vi.mocked(draftTest).mockResolvedValue(
-      '[{"offsetMinutes":-60,"scenario":"late"}]',
-    )
+    vi.mocked(draftTest).mockResolvedValueOnce('[{"offsetMinutes":4320,"scenario":"late"}]')
+      .mockResolvedValueOnce('[{"offsetMinutes":-60,"scenario":"late"}]')
     const pull = { sha: await git(root, 'rev-parse', 'HEAD'), branch, number: 12 }
     const opts = {
       root, dir, pull, note: vi.fn(),
@@ -53,7 +52,10 @@ it('pushes one test-only candidate and reconciles it when interrupted after push
     }
     const candidate = await prepareRepair(opts)
     expect(await prepareRepair(opts)).toEqual(candidate)
-    expect(draftTest).toHaveBeenCalledTimes(1)
+    expect(draftTest).toHaveBeenCalledTimes(2)
+    expect(draftTest).toHaveBeenLastCalledWith(expect.objectContaining({
+      prompt: expect.stringContaining('Invalid ETA offset for scenario late'),
+    }))
     expect(await git(root, 'diff-tree', '--no-commit-id', '--name-status', '-r', candidate.sha))
       .toBe('A\ttests/nightshift-pr-12.test.mjs')
 
