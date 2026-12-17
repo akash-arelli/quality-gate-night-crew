@@ -1,0 +1,21 @@
+{
+  "name": "quality-gate-night-crew",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "coverage": "vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text",
+    "demo:local": "node scripts/local-demo.mjs"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.4.2"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "4.1.0",
+    "vitest": "4.1.0"
+  }
+}
